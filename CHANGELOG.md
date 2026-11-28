@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-28
+
 ### Fixed
 - The UI is usable on a phone. Below 1024px wide, the nav and Recent Runs sidebars move into a drawer opened from a top bar, so the page gets the full width. Launch stacks the Playbook picker above the form. A Run page starts with its task × host grid collapsed to a summary line (tap to expand; the Task column stays pinned while the hosts scroll sideways) and shows the log and the recap as "Log" and "Recap" tabs. Tables in Run history, Schedules and Status scroll sideways inside their own box. At 1024px and up nothing changes.
 
@@ -62,7 +64,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - History of every Run, log retention and housekeeping.
 - Access guard: trusted-proxy peer check and identity allowlist.
 
-[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/tedkulp/locomotive/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tedkulp/locomotive/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/tedkulp/locomotive/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/tedkulp/locomotive/compare/v0.1.3...v0.1.4
