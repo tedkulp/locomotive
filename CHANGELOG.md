@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
 ### Added
 - A changelog, and a GitHub Release with a source tarball and checksums for every `v*` tag.
 
@@ -57,7 +59,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - History of every Run, log retention and housekeeping.
 - Access guard: trusted-proxy peer check and identity allowlist.
 
-[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/tedkulp/locomotive/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/tedkulp/locomotive/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/tedkulp/locomotive/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/tedkulp/locomotive/compare/v0.1.2...v0.1.3
