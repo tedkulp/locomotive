@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 
 import { CheckoutBadge, ModeBadge, SourceBadge, StatusBadge } from "@/components/RunBadges";
@@ -30,7 +31,13 @@ export function RunPage() {
   // The latest click on a task name, for the log to scroll to.
   const [jump, setJump] = useState<LogJump | null>(null);
   useEffect(() => setJump(null), [runId]);
-  const jumpTo = (seq: number) => setJump((current) => ({ seq, click: (current?.click ?? 0) + 1 }));
+  // Below lg the log and the recap are tabs; a jump shows the log so it can be measured and scrolled.
+  const [tab, setTab] = useState<"log" | "recap">("log");
+  useEffect(() => setTab("log"), [runId]);
+  const jumpTo = (seq: number) => {
+    setTab("log");
+    setJump((current) => ({ seq, click: (current?.click ?? 0) + 1 }));
+  };
   const lastSeq = lines.length ? lines[lines.length - 1].seq : 0;
 
   if (error && !run) return <div className="p-10 text-destructive">{error}</div>;
@@ -99,11 +106,31 @@ export function RunPage() {
           onTask={jumpTo}
         />
       )}
-      <div className="flex-1 grid grid-cols-[1fr_320px] min-h-0">
+      <div role="tablist" className="lg:hidden flex border-b border-border bg-card text-sm">
+        {(["log", "recap"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={cn(
+              "flex-1 py-2 border-b-2",
+              tab === t ? "border-primary font-medium" : "border-transparent text-muted-foreground",
+            )}
+          >
+            {t === "log" ? "Log" : "Recap"}
+          </button>
+        ))}
+      </div>
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_320px] min-h-0">
         {run.log_pruned ? (
-          <div className="p-6 text-sm text-muted-foreground bg-card">No log: it was pruned.</div>
+          <div className={cn("p-6 text-sm text-muted-foreground bg-card", tab !== "log" && "max-lg:hidden")}>
+            No log: it was pruned.
+          </div>
         ) : (
           <LogView
+            className={cn(tab !== "log" && "max-lg:hidden")}
             lines={lines}
             live={live}
             hostFilter={hostFilter}
@@ -112,6 +139,7 @@ export function RunPage() {
           />
         )}
         <RecapPanel
+          className={cn(tab !== "recap" && "max-lg:hidden")}
           hosts={run.log_pruned ? [] : (grid?.hosts ?? [])}
           recap={run.log_pruned ? (run.recap ?? {}) : (grid?.recap ?? run.recap ?? {})}
           appBuilt={!live && (grid?.recap_source ?? run.recap_source) === "locomotive"}
@@ -312,100 +340,128 @@ function TaskGrid({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { onScroll } = useFollowBottom(ref, grid.tasks.length, live);
+  // Below lg the grid starts collapsed to a summary line; at lg and up it is always shown.
+  const [expanded, setExpanded] = useState(false);
+  const failed = grid.tasks.filter((task) =>
+    Object.values(task.results).some((status) => status === "failed" || status === "unreachable"),
+  ).length;
 
   return (
-    <div
-      ref={ref}
-      onScroll={onScroll}
-      tabIndex={0}
-      className={cn("overflow-auto max-h-[45%] border-b border-border bg-card", SCROLL_FOCUS)}
-    >
-      <table className="text-xs border-separate border-spacing-0">
-        <thead className="sticky top-0 bg-card z-10">
-          <tr>
-            <th className="text-left px-3 py-2 font-medium text-muted-foreground min-w-[280px] align-bottom">Task</th>
-            {grid.hosts.map((host) => (
-              <th
-                key={host}
-                onClick={() => onHost(host)}
-                title="Filter the log to this host"
-                className={cn(
-                  "px-1 py-2 font-medium cursor-pointer [writing-mode:vertical-rl] rotate-180 h-24 text-left",
-                  hostFilter === host ? "text-foreground bg-muted" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {host}
+    <>
+      <button
+        type="button"
+        onClick={() => setExpanded((e) => !e)}
+        aria-expanded={expanded}
+        className="lg:hidden flex items-center gap-2 px-4 py-2 border-b border-border bg-card text-sm text-left"
+      >
+        <ChevronRight className={cn("size-4 shrink-0 transition-transform", expanded && "rotate-90")} />
+        {grid.tasks.length} task{grid.tasks.length === 1 ? "" : "s"}
+        <span className={cn(failed > 0 ? "text-red-600" : "text-muted-foreground")}>· {failed} failed</span>
+      </button>
+      <div
+        ref={ref}
+        onScroll={onScroll}
+        tabIndex={0}
+        className={cn(
+          "overflow-auto max-h-[45%] border-b border-border bg-card",
+          !expanded && "max-lg:hidden",
+          SCROLL_FOCUS,
+        )}
+      >
+        <table className="text-xs border-separate border-spacing-0">
+          <thead className="sticky top-0 bg-card z-20">
+            <tr>
+              {/* Below lg the Task column is pinned while the hosts scroll sideways. */}
+              <th className="text-left px-3 py-2 font-medium text-muted-foreground min-w-[160px] lg:min-w-[280px] align-bottom max-lg:sticky max-lg:left-0 max-lg:z-10 max-lg:bg-card">
+                Task
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {grid.tasks.map((task, i) => {
-            const newPlay = task.play && task.play !== grid.tasks[i - 1]?.play;
-            const running = Object.values(task.results).includes("running");
-            const blocker = linkBlocker(task);
-            const linkSeq = blocker === null ? task.log_seq : null;
-            const includedFrom = task.included_from ? `from ${task.included_from}` : null;
-            return (
-              <Fragment key={task.id}>
-                {newPlay && (
-                  <tr>
-                    <td
-                      colSpan={grid.hosts.length + 1}
-                      className="px-3 pt-2 pb-0.5 font-semibold text-sky-700 font-mono"
-                    >
-                      PLAY [{task.play}]
-                    </td>
-                  </tr>
-                )}
-                <tr className={cn(running && "bg-sky-50")}>
-                  <td
-                    title={[includedFrom, blocker ?? "Show this task in the log"].filter(Boolean).join(" · ")}
-                    className={cn(
-                      "px-3 py-0.5 font-mono truncate max-w-[360px]",
-                      task.included_from && "pl-7 text-fuchsia-800",
-                    )}
-                  >
-                    {linkSeq != null ? (
-                      <button
-                        type="button"
-                        onClick={() => onTask(linkSeq)}
-                        className="max-w-full truncate text-left hover:underline cursor-pointer"
+              {grid.hosts.map((host) => (
+                <th
+                  key={host}
+                  onClick={() => onHost(host)}
+                  title="Filter the log to this host"
+                  className={cn(
+                    "px-1 py-2 font-medium cursor-pointer [writing-mode:vertical-rl] rotate-180 h-24 text-left",
+                    hostFilter === host ? "text-foreground bg-muted" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {host}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {grid.tasks.map((task, i) => {
+              const newPlay = task.play && task.play !== grid.tasks[i - 1]?.play;
+              const running = Object.values(task.results).includes("running");
+              const blocker = linkBlocker(task);
+              const linkSeq = blocker === null ? task.log_seq : null;
+              const includedFrom = task.included_from ? `from ${task.included_from}` : null;
+              return (
+                <Fragment key={task.id}>
+                  {newPlay && (
+                    <tr>
+                      <td
+                        colSpan={grid.hosts.length + 1}
+                        className="px-3 pt-2 pb-0.5 font-semibold text-sky-700 font-mono"
                       >
-                        {task.name}
-                      </button>
-                    ) : (
-                      <span className="cursor-default">{task.name}</span>
-                    )}
-                  </td>
-                  {grid.hosts.map((host) => {
-                    const status = task.results[host];
-                    return (
-                      <td key={host} className={cn("px-1", hostFilter === host && "bg-muted")}>
-                        <div
-                          title={status ? `${host}: ${status}` : undefined}
-                          className={cn("h-3.5 w-3.5 rounded-sm mx-auto", status && CELL[status])}
-                        />
+                        <span className="max-lg:sticky max-lg:left-3">PLAY [{task.play}]</span>
                       </td>
-                    );
-                  })}
-                </tr>
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+                    </tr>
+                  )}
+                  <tr className={cn(running && "bg-sky-50")}>
+                    <td
+                      title={[includedFrom, blocker ?? "Show this task in the log"].filter(Boolean).join(" · ")}
+                      className={cn(
+                        "px-3 py-0.5 font-mono truncate max-w-[160px] lg:max-w-[360px]",
+                        "max-lg:sticky max-lg:left-0 max-lg:z-10",
+                        running ? "max-lg:bg-sky-50" : "max-lg:bg-card",
+                        task.included_from && "pl-7 text-fuchsia-800",
+                      )}
+                    >
+                      {linkSeq != null ? (
+                        <button
+                          type="button"
+                          onClick={() => onTask(linkSeq)}
+                          className="max-w-full truncate text-left hover:underline cursor-pointer"
+                        >
+                          {task.name}
+                        </button>
+                      ) : (
+                        <span className="cursor-default">{task.name}</span>
+                      )}
+                    </td>
+                    {grid.hosts.map((host) => {
+                      const status = task.results[host];
+                      return (
+                        <td key={host} className={cn("px-1", hostFilter === host && "bg-muted")}>
+                          <div
+                            title={status ? `${host}: ${status}` : undefined}
+                            className={cn("h-3.5 w-3.5 rounded-sm mx-auto", status && CELL[status])}
+                          />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
 function RecapPanel({
+  className,
   hosts,
   recap,
   appBuilt,
   hostFilter,
   onHost,
 }: {
+  className?: string;
   hosts: string[];
   recap: Recap;
   appBuilt: boolean;
@@ -414,7 +470,7 @@ function RecapPanel({
 }) {
   const names = useMemo(() => [...new Set([...hosts, ...Object.keys(recap)])], [hosts, recap]);
   return (
-    <div className="overflow-auto p-3 bg-card border-l border-border">
+    <div className={cn("overflow-auto p-3 bg-card lg:border-l border-border", className)}>
       <div className="text-xs font-medium text-muted-foreground mb-2">
         Recap {appBuilt && <span className="font-normal">(built by locomotive: Ansible emitted no final stats)</span>}
       </div>
@@ -471,12 +527,14 @@ const HIGHLIGHT_FADE_MS = 500;
 const SCROLL_FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40";
 
 function LogView({
+  className,
   lines,
   live,
   hostFilter,
   onClear,
   jump,
 }: {
+  className?: string;
   lines: LogLine[];
   live: boolean;
   hostFilter: string | null;
@@ -507,7 +565,7 @@ function LogView({
     };
   }, [jump, jumpTo]);
   return (
-    <div className="relative min-h-0">
+    <div className={cn("relative min-h-0", className)}>
       {hostFilter && (
         <div className="absolute top-2 right-5 z-10 flex items-center gap-2 rounded-full bg-muted border border-border px-3 py-0.5 text-xs">
           only <span className="font-mono">{hostFilter}</span>

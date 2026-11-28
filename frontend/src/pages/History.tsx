@@ -58,7 +58,7 @@ export function HistoryPage() {
     <div className="p-6">
       <h1 className="text-xl font-semibold mb-4">Run history</h1>
       {(error || loadError) && <div className="text-sm text-destructive mb-2">{error ?? loadError}</div>}
-      <Card className="p-2">
+      <Card className="p-2 max-lg:overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-muted-foreground border-b border-border">
@@ -77,7 +77,7 @@ export function HistoryPage() {
                 className="border-b border-border/60 hover:bg-muted cursor-pointer"
               >
                 <td className="py-2 px-2 text-muted-foreground font-mono">{run.id}</td>
-                <td className="px-2 font-mono">{run.playbook}</td>
+                <td className="px-2 font-mono max-lg:whitespace-nowrap">{run.playbook}</td>
                 <td className="px-2"><SourceBadge run={run} /></td>
                 <td className="px-2"><ModeBadge run={run} /></td>
                 <td className="px-2"><CheckoutBadge run={run} /></td>

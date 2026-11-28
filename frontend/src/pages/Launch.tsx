@@ -210,8 +210,8 @@ export function LaunchPage() {
           </div>
         )}
 
-        <div className="mt-6 grid grid-cols-[240px_1fr] gap-6">
-          <Card className="p-2 h-fit">
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6">
+          <Card className="p-2 h-fit max-lg:max-h-72 max-lg:overflow-auto">
             <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Playbook</div>
             {listing?.playbooks.map((p) => (
               <button
@@ -325,7 +325,7 @@ export function LaunchPage() {
       </div>
 
       <div className="sticky bottom-0 border-t border-border bg-background/90 backdrop-blur px-6 py-3 flex items-center justify-end gap-3">
-        <span className="font-mono text-xs text-muted-foreground truncate select-all">
+        <span className="max-lg:min-w-0 font-mono text-xs text-muted-foreground truncate select-all">
           {current?.command ?? (loading ? "…" : "")}
         </span>
         <Button onClick={start} disabled={blocked || starting} variant={check ? "default" : "destructive"}>
@@ -596,22 +596,24 @@ function HostsCard({
           </button>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2">
+      <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-2">
         {universe.map((h) => (
           <label
             key={h}
             className={cn(
-              "flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm cursor-pointer",
+              "flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm cursor-pointer max-lg:min-w-0",
               selected.has(h) ? "border-zinc-900" : "border-border text-muted-foreground",
             )}
           >
             <input
               type="checkbox"
-              className="accent-zinc-900"
+              className="shrink-0 accent-zinc-900"
               checked={selected.has(h)}
               onChange={(e) => toggleHost(h, e.target.checked)}
             />
-            {h}
+            <span className="max-lg:truncate" title={h}>
+              {h}
+            </span>
           </label>
         ))}
       </div>

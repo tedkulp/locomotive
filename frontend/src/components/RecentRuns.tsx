@@ -6,11 +6,12 @@ import { api } from "@/lib/api";
 import { runDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function RecentRuns() {
+/** The latest Runs: the desktop right-hand sidebar, and the lower half of the phone layout's drawer. */
+export function RecentRuns({ className }: { className?: string }) {
   const { data: runs, error } = usePolling(() => api.runs(20), 3000);
   const now = useNow();
   return (
-    <aside className="w-80 shrink-0 border-l border-border bg-card flex flex-col min-h-0">
+    <aside className={cn("bg-card flex-col min-h-0", className)}>
       <div className="px-4 h-14 flex items-center text-sm font-medium">Recent Runs</div>
       <div className="flex-1 overflow-auto px-2 pb-4 space-y-1">
         {error && <div className="px-2 text-xs text-destructive">{error}</div>}

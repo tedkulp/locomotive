@@ -18,7 +18,7 @@ export function StatusPage() {
       {scheduler && (
         <section>
           <h2 className="text-sm font-medium text-muted-foreground mb-2">Scheduler</h2>
-          <Card className="p-4 text-sm grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+          <Card className="p-4 text-sm grid grid-cols-[max-content_1fr] max-lg:grid-cols-[max-content_minmax(0,1fr)] max-lg:break-words gap-x-6 gap-y-1">
             <span className="text-muted-foreground">Schedules</span>
             <span>{scheduler.paused ? <Badge tone="amber">paused</Badge> : "running"}</span>
             <span className="text-muted-foreground">Time zone</span>
@@ -44,7 +44,7 @@ export function StatusPage() {
         {hkError && <div className="text-sm text-destructive mb-2">{hkError}</div>}
         {hk && (
           <Card className="p-4 text-sm space-y-3">
-            <div className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1">
+            <div className="grid grid-cols-[max-content_1fr] max-lg:grid-cols-[max-content_minmax(0,1fr)] max-lg:break-words gap-x-6 gap-y-1">
               <span className="text-muted-foreground">Run logs</span>
               <span>
                 {latest ? formatBytes(latest.total_bytes) : "…"} of {formatBytes(hk.budget_bytes)} budget
@@ -77,7 +77,7 @@ export function StatusPage() {
       {hk && (
         <section>
           <h2 className="text-sm font-medium text-muted-foreground mb-2">Housekeeping passes</h2>
-          <Card className="p-2">
+          <Card className="p-2 max-lg:overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground border-b border-border">

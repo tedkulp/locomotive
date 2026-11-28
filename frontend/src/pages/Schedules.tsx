@@ -51,10 +51,10 @@ export function SchedulesPage() {
 
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex max-lg:flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">Schedules</h1>
         {data && <span className="text-xs text-muted-foreground">cron times in {data.time_zone}</span>}
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex max-lg:flex-wrap gap-2">
           <Button variant="outline" onClick={() => act(() => setPaused(!paused))}>
             {paused ? <Play /> : <Pause />}
             {paused ? "Resume all Schedules" : "Pause all Schedules"}
@@ -77,7 +77,7 @@ export function SchedulesPage() {
         />
       )}
 
-      <Card className="p-2">
+      <Card className="p-2 max-lg:overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-muted-foreground border-b border-border">
@@ -108,7 +108,7 @@ export function SchedulesPage() {
                     {s.tags.length > 0 && <Badge title="tags">{s.tags.join(",")}</Badge>}
                   </div>
                 </td>
-                <td className="px-2 font-mono text-xs">{s.cron}</td>
+                <td className="px-2 font-mono text-xs max-lg:whitespace-nowrap">{s.cron}</td>
                 <td className="px-2 whitespace-nowrap">
                   {s.next_fire_at ? (
                     <span className={cn(paused && "line-through text-muted-foreground")}>

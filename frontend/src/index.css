@@ -34,3 +34,18 @@ body {
   @apply bg-background text-foreground antialiased;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+
+@theme {
+  --animate-slide-in: slide-in 150ms ease-out;
+  --animate-fade-in: fade-in 150ms ease-out;
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

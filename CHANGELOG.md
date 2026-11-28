@@ -4,6 +4,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- The UI is usable on a phone. Below 1024px wide, the nav and Recent Runs sidebars move into a drawer opened from a top bar, so the page gets the full width. Launch stacks the Playbook picker above the form. A Run page starts with its task × host grid collapsed to a summary line (tap to expand; the Task column stays pinned while the hosts scroll sideways) and shows the log and the recap as "Log" and "Recap" tabs. Tables in Run history, Schedules and Status scroll sideways inside their own box. At 1024px and up nothing changes.
+
 ## [0.2.0] - 2026-11-28
 
 ### Added
