@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - A changelog, and a GitHub Release with a source tarball and checksums for every `v*` tag.
+- The README shows a minimum `mise.toml` for the Ansible repo and explains what it does and why to use one.
 
 ### Changed
 - An Ansible repo no longer needs a `mise.toml`. A checkout without one runs with the `ansible`, `ansible-runner` and `ansible-galaxy` on locomotive's PATH, and a Run fails naming any that are missing. Checkouts with a `mise.toml` work as before. The README explains both paths and how to add Ansible to the Docker image.
