@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-28
+
 ### Fixed
 - On a phone, a long branch name no longer pushes the Launch page's branch dropdown past the edge of the card. The closed dropdown truncates the name; the open list still shows every branch in full.
 
@@ -67,7 +69,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - History of every Run, log retention and housekeeping.
 - Access guard: trusted-proxy peer check and identity allowlist.
 
-[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/tedkulp/locomotive/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tedkulp/locomotive/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tedkulp/locomotive/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/tedkulp/locomotive/compare/v0.1.4...v0.1.5
