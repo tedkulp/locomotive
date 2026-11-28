@@ -35,3 +35,7 @@ _Avoid_: job, cron, timer
 **Scheduler Ping**:
 The periodic ping from the Controller's scheduler to a healthchecks URL, whose absence means Schedules have stopped firing.
 _Avoid_: heartbeat, dead-man switch
+
+**Runtime**:
+The ansible-core, ansible-runner and collections a Run executes with, prepared from one checkout of the Ansible repo.
+_Avoid_: toolchain, environment, venv
