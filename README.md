@@ -52,21 +52,21 @@ or the Working Copy as it is on disk):
   own PATH, with no install step. If any of them is missing, the Run fails and its reason names the missing
   executables. Every checkout uses the same versions.
 
-A `mise.toml` is optional, but it lets each checkout pin its own ansible-core, so branches can use different
-versions and a Run is reproducible from its commit. Without one, every Run gets whatever Ansible is on PATH
-(inside the container for Docker installs). A Working Copy whose `mise.toml` changes while a Run is queued
-gets its runtime prepared again before the Run starts. This minimum file at the repo root works:
+The `mise.toml` is a [mise](https://mise.jdx.dev) config at the repo root that pins ansible-core, with
+ansible-runner in the same install. Pinning makes a Run reproducible from its commit. A Working Copy whose
+`mise.toml` or `collections/requirements.yml` changes while a Run is queued gets its Runtime prepared again
+before the Run starts. This minimum file works:
 
 ```toml
 [tools]
 "pipx:ansible-core" = { version = "2.21.0", uvx_args = "--python 3.13 --with-executables-from ansible-runner" }
 ```
 
-- `pipx:ansible-core` installs ansible-core into its own isolated environment (mise uses `uvx` for this).
-- `--with-executables-from ansible-runner` puts `ansible-runner` in that same environment. locomotive
+- `pipx:ansible-core` installs ansible-core into an isolated install of its own (mise uses `uvx` for this).
+- `--with-executables-from ansible-runner` puts `ansible-runner` in that same install. locomotive
   starts every Run through `ansible-runner`, so it must sit next to ansible-core.
 
-Change `version` to pin a different ansible-core. See the [mise docs](https://mise.jdx.dev) for more.
+Change `version` to pin a different ansible-core.
 
 Collections from `collections/requirements.yml` are installed the same way on both paths. The Run log
 says which path was taken. In a Working Copy, adding or removing `mise.toml` switches paths on the next

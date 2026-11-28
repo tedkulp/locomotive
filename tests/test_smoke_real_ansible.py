@@ -24,7 +24,7 @@ MISE = shutil.which("mise")
 pytestmark = pytest.mark.skipif(MISE is None, reason="seam 2 needs mise to install the pinned ansible-core")
 
 # The pinned runtime: ansible-core exactly, with ansible-runner in the same env (as the repo's mise.toml).
-# The README's "Where Ansible comes from" section copies this file verbatim; keep the two in step.
+# The README's "Where Ansible comes from" section copies this TOML verbatim; keep the two in step.
 PINNED_MISE_TOML = (
     '[tools]\n"pipx:ansible-core" = { version = "2.21.0", '
     'uvx_args = "--python 3.13 --with-executables-from ansible-runner" }\n'
