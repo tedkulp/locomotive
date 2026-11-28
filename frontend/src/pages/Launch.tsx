@@ -280,7 +280,7 @@ export function LaunchPage() {
                   <select
                     value={verbosity}
                     onChange={(e) => setVerbosity(Number(e.target.value))}
-                    className="rounded-md border border-border bg-card px-1 py-0.5 text-sm"
+                    className="min-w-0 max-w-full truncate rounded-md border border-border bg-card px-1 py-0.5 text-sm"
                   >
                     {[0, 1, 2, 3, 4].map((v) => (
                       <option key={v} value={v}>
@@ -396,7 +396,7 @@ function CheckoutBanner({
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
               aria-label="Branch"
-              className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-sm"
+              className="min-w-0 max-w-full truncate rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-sm"
             >
               {(branches ?? [branch]).map((b) => (
                 <option key={b} value={b}>

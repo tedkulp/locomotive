@@ -4,6 +4,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- On a phone, a long branch name no longer pushes the Launch page's branch dropdown past the edge of the card. The closed dropdown truncates the name; the open list still shows every branch in full.
+
 ## [0.2.1] - 2026-11-28
 
 ### Fixed
