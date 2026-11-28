@@ -26,10 +26,9 @@ locomotive runs Playbooks from the repo at `LOCOMOTIVE_REPO_URL`. That repo need
 
 - `playbooks/*.yml`: each top-level file is a Playbook locomotive offers to run
   (hide some with `LOCOMOTIVE_HIDDEN_PLAYBOOKS`)
-- `mise.toml` pinning the Ansible toolchain, including `ansible-runner`: locomotive runs
-  `mise install` and `mise exec` against it for every Run
 - Its inventory set by the repo's own Ansible config (locomotive passes no `-i`)
 - Optionally `collections/requirements.yml`, installed into a cache per Run
+- Optionally a `mise.toml` pinning the Ansible versions (see [Where Ansible comes from](#where-ansible-comes-from))
 - Optionally a Description for each Playbook and Tag, shown on the Launch screen:
   - a Playbook's is the block of `#` comment lines at the top of the file (a leading `---` is fine).
     A bare `#` line starts a new paragraph. The first paragraph is the summary shown in the Playbook list.
@@ -40,6 +39,36 @@ locomotive runs Playbooks from the repo at `LOCOMOTIVE_REPO_URL`. That repo need
       docker: Install and configure Docker
       hardening: SSH, firewall and sysctl lockdown
     ```
+
+### Where Ansible comes from
+
+Each time a Run or preview prepares its runtime, locomotive checks the root of that checkout (the commit,
+or the Working Copy as it is on disk):
+
+- **With a `mise.toml`:** locomotive runs `mise install`, then runs every Ansible tool through
+  `mise exec`. The `mise.toml` must pin `ansible-core` and `ansible-runner`. Each commit or branch gets the
+  versions it pins. If `mise` isn't installed, the Run fails; locomotive does not fall back to PATH.
+- **Without a `mise.toml`:** locomotive uses the `ansible`, `ansible-runner` and `ansible-galaxy` on its
+  own PATH, with no install step. If any of them is missing, the Run fails and its reason names the missing
+  executables. Every checkout uses the same versions.
+
+Collections from `collections/requirements.yml` are installed the same way on both paths. The Run log
+says which path was taken. In a Working Copy, adding or removing `mise.toml` switches paths on the next
+Run or preview.
+
+Ansible runs inside locomotive's own process tree, so "PATH" means the container's PATH under Docker and
+the machine's PATH on bare metal. The published image ships `mise` but no Ansible. To run a repo without a
+`mise.toml` under Docker, extend the image:
+
+```dockerfile
+FROM ghcr.io/tedkulp/locomotive:latest
+USER root
+RUN uv pip install --python /app/.venv/bin/python --no-cache ansible-core ansible-runner
+USER 1000:1000
+```
+
+On bare metal (`python -m locomotive` outside Docker), install `ansible-core` and `ansible-runner` any way
+you like, as long as all three executables are on the PATH locomotive starts with.
 
 ## Quick start (Docker)
 

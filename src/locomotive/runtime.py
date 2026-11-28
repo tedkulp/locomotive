@@ -1,8 +1,13 @@
-"""The checkout's own Ansible runtime: installed with mise, collections cached by requirements hash.
+"""The checkout's own Ansible runtime: from mise or PATH, collections cached by requirements hash.
 
-Everything Ansible runs in subprocesses started through the checkout's mise toolchain; no ansible-core
-code runs in this process. The preview helper is run with the Python interpreter of that toolchain's
-ansible-core, so it sees exactly the ansible-core version (and collections) a Run would use.
+A checkout with a ``mise.toml`` at its root gets its Ansible from mise (``mise install``, then every
+tool through ``mise exec``); one without uses the ``ansible``, ``ansible-runner`` and ``ansible-galaxy``
+on the Controller's PATH. That is decided each time a runtime is prepared, and ``Toolchain.command``
+is the one place that turns it into a command line.
+
+Everything Ansible runs in subprocesses; no ansible-core code runs in this process. The preview helper
+is run with the Python interpreter of the runtime's ansible-core, so it sees exactly the ansible-core
+version (and collections) a Run would use.
 """
 
 from __future__ import annotations
@@ -23,6 +28,11 @@ from typing import Any
 from locomotive.settings import Settings
 
 REQUIREMENTS = Path("collections/requirements.yml")
+MISE_TOML = Path("mise.toml")
+# What a runtime is prepared from: a change to either (including one appearing or going away) means
+# a Working Copy's runtime must be prepared again.
+TOOLCHAIN_FILES = (MISE_TOML, REQUIREMENTS)
+PATH_TOOLS = ("ansible", "ansible-runner", "ansible-galaxy")
 CORE_VERSION = re.compile(r"core ([0-9][0-9A-Za-z.+-]*)")
 PYTHON_PATH = re.compile(r"^\s*python version = .*\((/[^()]+)\)\s*$", re.MULTILINE)
 HELPER = Path(__file__).parent / "preview_helper.py"
@@ -45,6 +55,7 @@ class Runtime:
     """A prepared runtime for one checkout directory."""
 
     project: Path
+    uses_mise: bool
     ansible_core_version: str
     python: str
     requirements_hash: str | None
@@ -72,7 +83,7 @@ class Toolchain:
         on_proc: OnProc | None = None,
         checkpoint: Callable[[], None] | None = None,
     ) -> Runtime:
-        """``mise install``, find ansible-core's version and interpreter, install collections.
+        """``mise install`` (or check PATH), find ansible-core's version and interpreter, install collections.
 
         ``on_step(**fields)`` is told each recorded fact as soon as it is known (for the Run record).
         ``on_proc(proc)`` is told each subprocess as it starts (so a Run's Kill can signal it), and
@@ -82,14 +93,26 @@ class Toolchain:
         record = on_step or (lambda **_fields: None)
         check = checkpoint or (lambda: None)
 
-        say("$ mise install")
-        code, out = await self.run_tool(["install"], project, log, on_proc=on_proc)
-        check()
-        if code != 0:
-            raise ToolchainError(f"Runtime install failed: mise install exited {code}{last_line(out)}")
+        uses_mise = (project / MISE_TOML).is_file()
+        if uses_mise:
+            if shutil.which(self._settings.mise_bin) is None:
+                raise ToolchainError(f"{MISE_TOML} found but mise is not installed ({self._settings.mise_bin})")
+            say("$ mise install")
+            code, out = await self.run_tool([self._settings.mise_bin, "install"], project, log, on_proc=on_proc)
+            check()
+            if code != 0:
+                raise ToolchainError(f"Runtime install failed: mise install exited {code}{last_line(out)}")
+        else:
+            missing = [tool for tool in PATH_TOOLS if shutil.which(tool) is None]
+            if missing:
+                raise ToolchainError(
+                    f"No {MISE_TOML} in the checkout, and {_join_with_and(missing)} {'was' if len(missing) == 1 else 'were'} "
+                    "not found on PATH"
+                )
+            say(f"No {MISE_TOML}; using Ansible from PATH")
 
         code, out = await self.run_tool(
-            ["exec", "-C", str(project), "--", "ansible", "--version"], project, None, on_proc=on_proc
+            self.command(project, uses_mise, "ansible", "--version"), project, None, on_proc=on_proc
         )
         check()
         version = CORE_VERSION.search(out)
@@ -99,10 +122,11 @@ class Toolchain:
         record(ansible_core_version=version.group(1))
         say(f"ansible-core {version.group(1)}")
 
-        digest, collections = await self._install_collections(project, say, log, record, on_proc)
+        digest, collections = await self._install_collections(project, uses_mise, say, log, record, on_proc)
         check()
         return Runtime(
             project=project,
+            uses_mise=uses_mise,
             ansible_core_version=version.group(1),
             python=python.group(1),
             requirements_hash=digest,
@@ -110,7 +134,13 @@ class Toolchain:
         )
 
     async def _install_collections(
-        self, project: Path, say: Log, log: Log | None, record: Callable[..., None], on_proc: OnProc | None
+        self,
+        project: Path,
+        uses_mise: bool,
+        say: Log,
+        log: Log | None,
+        record: Callable[..., None],
+        on_proc: OnProc | None,
     ) -> tuple[str | None, Path | None]:
         requirements = project / REQUIREMENTS
         if not requirements.is_file():
@@ -129,8 +159,8 @@ class Toolchain:
             staging.parent.mkdir(parents=True, exist_ok=True)
             say(f"$ ansible-galaxy collection install -r {REQUIREMENTS}")
             code, out = await self.run_tool(
-                ["exec", "-C", str(project), "--", "ansible-galaxy", "collection", "install",
-                 "-r", str(REQUIREMENTS), "-p", str(staging)],
+                self.command(project, uses_mise, "ansible-galaxy", "collection", "install",
+                             "-r", str(REQUIREMENTS), "-p", str(staging)),
                 project, log,
                 extra_env={"ANSIBLE_COLLECTIONS_PATH": str(staging)},
                 on_proc=on_proc,
@@ -149,8 +179,7 @@ class Toolchain:
         """Run the preview helper in ``runtime`` and return its JSON reply (``ok`` true or false)."""
         timeout = self._settings.preview_timeout_seconds if timeout is None else timeout
         proc = await asyncio.create_subprocess_exec(
-            self._settings.mise_bin, "exec", "-C", str(runtime.project), "--",
-            runtime.python, "-I", str(HELPER),
+            *self.runtime_command(runtime, runtime.python, "-I", str(HELPER)),
             cwd=runtime.project, env=self.ansible_env(runtime),
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
@@ -179,6 +208,15 @@ class Toolchain:
 
     # ------------------------------------------------------------------ subprocess helpers
 
+    def command(self, project: Path, uses_mise: bool, *argv: str) -> list[str]:
+        """``argv`` as run in a checkout's runtime: through ``mise exec`` or straight from PATH."""
+        if uses_mise:
+            return [self._settings.mise_bin, "exec", "-C", str(project), "--", *argv]
+        return list(argv)
+
+    def runtime_command(self, runtime: Runtime, *argv: str) -> list[str]:
+        return self.command(runtime.project, runtime.uses_mise, *argv)
+
     def tool_env(self, project: Path) -> dict[str, str]:
         """mise sees only the checkout's own config: no global/system config, no parent dirs."""
         return {
@@ -198,14 +236,14 @@ class Toolchain:
 
     async def run_tool(
         self,
-        args: list[str],
+        argv: list[str],
         project: Path,
         log: Log | None,
         extra_env: dict[str, str] | None = None,
         on_proc: OnProc | None = None,
     ) -> tuple[int, str]:
         proc = await asyncio.create_subprocess_exec(
-            self._settings.mise_bin, *args,
+            *argv,
             cwd=project, env={**self.tool_env(project), **(extra_env or {})},
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
@@ -226,6 +264,21 @@ class Toolchain:
             kill_group(proc.pid)
             raise
         return proc.returncode or 0, "\n".join(chunks)
+
+
+def toolchain_files(project: Path) -> dict[str, bytes | None]:
+    """The contents of what a runtime is prepared from; None for a file that isn't there."""
+    contents: dict[str, bytes | None] = {}
+    for rel in TOOLCHAIN_FILES:
+        try:
+            contents[str(rel)] = (project / rel).read_bytes()
+        except OSError:
+            contents[str(rel)] = None
+    return contents
+
+
+def _join_with_and(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 
 def kill_group(pid: int) -> None:

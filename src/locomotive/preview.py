@@ -1,7 +1,7 @@
 """Preview module: the exact hosts a Run will touch and the tasks that may run, before it starts.
 
 A preview resolves a commit, exports it once into a cached per-commit dir, prepares that commit's own
-runtime (mise + collections), and asks the preview helper (run in that runtime) for JSON. The reply is
+runtime (mise or PATH Ansible, plus collections), and asks the preview helper (run in that runtime) for JSON. The reply is
 re-built field by field from what the helper is allowed to say (names, patterns, tags), so nothing else,
 host vars in particular, can ever reach a client.
 """
@@ -22,13 +22,12 @@ from typing import Any
 from locomotive.checkout import Checkout, CheckoutError
 from locomotive.descriptions import LOCOMOTIVE_YML, read_text, tag_descriptions
 from locomotive.launch import LaunchOptions
-from locomotive.runtime import PreviewTimeout, Runtime, Toolchain, ToolchainError
+from locomotive.runtime import PreviewTimeout, Runtime, Toolchain, ToolchainError, toolchain_files
 from locomotive.settings import Settings
 from locomotive.working_copy import WorkingCopy
 
 KEEP_PREPARED = 4
 KEEP_REPLIES = 16  # remembered clean preview replies per commit, most recently used kept
-TOOLCHAIN_FILES = ("mise.toml", "collections/requirements.yml")
 TASKS_LABEL = "tasks that may run"
 
 
@@ -113,9 +112,8 @@ class Previewer:
         deadline = time.monotonic() + self._settings.preview_timeout_seconds
         status = await working_copy.status()
         project = status.path
-        key = "wc-" + hashlib.sha256(
-            b"\0".join(_read(project / name) for name in TOOLCHAIN_FILES)
-        ).hexdigest()
+        # A file that isn't there differs from an empty one: no mise.toml means Ansible from PATH.
+        key = "wc-" + hashlib.sha256(repr(sorted(toolchain_files(project).items())).encode()).hexdigest()
         runtime = await self._runtime(
             key, lambda: self._toolchain.prepare(project), options.playbook, "in the Working Copy", deadline,
             cleanup=False,
@@ -211,13 +209,6 @@ def _tag_descriptions(project: Path, tags: list[str]) -> dict[str, Any]:
         "tag_descriptions": {tag: found[tag] for tag in tags if tag in found},
         "tag_descriptions_warning": warning,
     }
-
-
-def _read(path: Path) -> bytes:
-    try:
-        return path.read_bytes()
-    except OSError:
-        return b""
 
 
 def _text(value: object) -> str | None:

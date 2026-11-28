@@ -13,9 +13,10 @@ closed.
 
 ## Runs
 
-Each clean Run exports the resolved commit, runs `mise install` against that checkout's `mise.toml`,
-installs `collections/requirements.yml` into a cache keyed by its sha256, resolves its exact host set, then
-runs `ansible-runner` (which must be provided by the checkout's mise toolchain) with the launch options.
+Each clean Run exports the resolved commit, runs `mise install` against that checkout's `mise.toml` (or,
+with no `mise.toml`, checks that `ansible`, `ansible-runner` and `ansible-galaxy` are on PATH), installs
+`collections/requirements.yml` into a cache keyed by its sha256, resolves its exact host set, then runs
+`ansible-runner` (through `mise exec`, or from PATH) with the launch options.
 Clean Runs take a `branch` (default `LOCOMOTIVE_DEFAULT_BRANCH`; `GET /api/branches` lists the remote's).
 
 ### Working Copy Runs

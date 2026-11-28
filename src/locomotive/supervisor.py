@@ -1,7 +1,7 @@
 """Run supervisor: prepares a checkout, installs the runtime, runs ansible-runner and follows its events.
 
 No ansible-core code runs in this process; everything Ansible happens in subprocesses started through
-the checkout's own mise-pinned toolchain.
+the checkout's own Runtime (from its mise.toml, or the Ansible on PATH).
 """
 
 from __future__ import annotations
@@ -28,13 +28,13 @@ from locomotive.notifier import Notifier
 from locomotive.rungrid import RunGrid
 from locomotive.runlog import LogLine, RunLog
 from locomotive.runtime import (
-    REQUIREMENTS,
     Runtime,
     Toolchain,
     ToolchainError,
     kill_group,
     last_line,
     signal_group,
+    toolchain_files,
 )
 from locomotive.settings import Settings
 from locomotive.working_copy import WorkingCopy, WorkingCopyUnavailable
@@ -367,7 +367,7 @@ class Supervisor:
         return await self._run_ansible_runner(run, work, runtime, playbook, options.cmdline(), log, grid)
 
     async def _prepare(self, run: Run, project: Path, log: RunLog) -> Runtime:
-        """The checkout's toolchain: mise install, ansible-core, collections (see ``Toolchain.prepare``)."""
+        """The checkout's Runtime: mise install or PATH, ansible-core, collections (see ``Toolchain.prepare``)."""
         try:
             runtime = await self._toolchain.prepare(
                 project,
@@ -558,15 +558,17 @@ class Supervisor:
         settings_file.parent.mkdir(parents=True, exist_ok=True)
         settings_file.write_text(json.dumps({"suppress_output_file": True}))  # YAML, as runner reads it
         proc = await asyncio.create_subprocess_exec(
-            self._settings.mise_bin, "exec", "-C", str(project), "--",
-            "ansible-runner", "run", str(work),
-            "--project-dir", str(project),
-            "--artifact-dir", str(artifacts),
-            "--ident", ident,
-            "-q",
-            "-p", str(playbook),
-            # "=" form: argparse would otherwise read "--check" as an option of its own.
-            f"--cmdline={shlex.join(cmdline)}",
+            *self._toolchain.runtime_command(
+                runtime,
+                "ansible-runner", "run", str(work),
+                "--project-dir", str(project),
+                "--artifact-dir", str(artifacts),
+                "--ident", ident,
+                "-q",
+                "-p", str(playbook),
+                # "=" form: argparse would otherwise read "--check" as an option of its own.
+                f"--cmdline={shlex.join(cmdline)}",
+            ),
             cwd=project, env=env,
             stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             start_new_session=True,
@@ -682,20 +684,6 @@ class EventFollower:
             self._grid.apply(event, written)
             if self._consume:
                 pending[counter].unlink(missing_ok=True)
-
-
-TOOLCHAIN_FILES = (Path("mise.toml"), REQUIREMENTS)
-
-
-def toolchain_files(project: Path) -> dict[str, bytes | None]:
-    """What a toolchain is prepared from: the checkout's mise.toml and collections requirements."""
-    contents: dict[str, bytes | None] = {}
-    for rel in TOOLCHAIN_FILES:
-        try:
-            contents[str(rel)] = (project / rel).read_bytes()
-        except OSError:
-            contents[str(rel)] = None
-    return contents
 
 
 def launch_options(run: Run) -> LaunchOptions:
