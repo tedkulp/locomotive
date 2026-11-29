@@ -4,6 +4,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-11-29
+
 ### Added
 - README screenshots of the Launch screen and a finished Run page, on desktop and on a phone. `mise run screenshots` regenerates them from demo data into `docs/screenshots/`; a plain `pytest` run leaves them alone.
 
@@ -75,7 +77,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - History of every Run, log retention and housekeeping.
 - Access guard: trusted-proxy peer check and identity allowlist.
 
-[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/tedkulp/locomotive/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/tedkulp/locomotive/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/tedkulp/locomotive/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/tedkulp/locomotive/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tedkulp/locomotive/compare/v0.1.5...v0.2.0
