@@ -601,7 +601,7 @@ function HostsCard({
           <label
             key={h}
             className={cn(
-              "flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm cursor-pointer max-lg:min-w-0",
+              "flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm cursor-pointer min-w-0",
               selected.has(h) ? "border-zinc-900" : "border-border text-muted-foreground",
             )}
           >
@@ -611,7 +611,7 @@ function HostsCard({
               checked={selected.has(h)}
               onChange={(e) => toggleHost(h, e.target.checked)}
             />
-            <span className="max-lg:truncate" title={h}>
+            <span className="truncate" title={h}>
               {h}
             </span>
           </label>

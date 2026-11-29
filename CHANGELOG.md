@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - README screenshots of the Launch screen and a finished Run page, on desktop and on a phone. `mise run screenshots` regenerates them from demo data into `docs/screenshots/`; a plain `pytest` run leaves them alone.
 
+### Fixed
+- On the Launch page at 1024px and wider, a long host name in the Hosts card no longer wraps and runs past the edge of its checkbox box. It stays on one line, cut off with an ellipsis; hover it to see the full name.
+
 ## [0.2.2] - 2026-11-28
 
 ### Fixed

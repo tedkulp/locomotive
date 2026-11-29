@@ -298,6 +298,7 @@ def test_capture_readme_screenshots(start_app, clock, stubs):
                         "el => el.parentElement.scrollIntoView({block: 'start'})"
                     )
                 _settle(page)
+                _assert_host_names_fit(page, size)
                 page.screenshot(path=OUT / f"launch-{size}.png")
 
                 page.goto(f"{client.base_url}/runs/{run_id}")
@@ -314,6 +315,23 @@ def test_capture_readme_screenshots(start_app, clock, stubs):
     for size in VIEWPORTS:
         for screen in ("launch", "run"):
             assert (OUT / f"{screen}-{size}.png").stat().st_size > 0
+
+
+def _assert_host_names_fit(page, size: str) -> None:
+    """Each host name in the Hosts card sits on one line, inside its checkbox box."""
+    for host in HOSTS:
+        fit = page.locator(f'label span[title="{host}"]').evaluate(
+            """span => {
+                const box = span.closest('label');
+                const lineHeight = parseFloat(getComputedStyle(span).lineHeight);
+                return {
+                    // a wrapped name is two lines tall; 1.5 lines leaves room for rounding
+                    oneLine: span.offsetHeight <= lineHeight * 1.5,
+                    inside: box.scrollWidth <= box.clientWidth,
+                };
+            }"""
+        )
+        assert fit == {"oneLine": True, "inside": True}, f"{host} at {size}: {fit}"
 
 
 def _settle(page) -> None:
