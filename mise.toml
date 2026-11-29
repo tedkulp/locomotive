@@ -3,3 +3,12 @@ python = "3.13"
 uv = "0.9.27"
 node = "22.22.0"
 pnpm = "12.6.0"
+
+[tasks.screenshots]
+description = "Regenerate the README screenshots in docs/screenshots/ from demo data"
+run = [
+  "pnpm --dir frontend install --frozen-lockfile",
+  "pnpm --dir frontend build",
+  "uv run --group screenshots playwright install chromium",
+  "uv run --group screenshots pytest -m screenshots tests/test_screenshots.py",
+]

@@ -23,6 +23,9 @@ dev = [
     "pytest>=8.3",
     "httpx>=0.28",
 ]
+screenshots = [
+    "playwright>=1.65.2",
+]
 
 [project.scripts]
 locomotive = "locomotive.__main__:main"
@@ -36,4 +39,7 @@ packages = ["src/locomotive"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not screenshots'"
+markers = [
+    "screenshots: regenerates the README screenshots (mise run screenshots); deselected by default",
+]

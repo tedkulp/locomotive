@@ -6,6 +6,17 @@ queue, schedule, and keep a history of every Run.
 It replaces a general-purpose Ansible UI with something small and opinionated: one repo, one process, one
 SQLite database, and no login page (it sits behind a reverse proxy that supplies the user's identity).
 
+## Screenshots
+
+![The Launch screen with site.yml selected: its Description, hosts and Tags](docs/screenshots/launch-desktop.png)
+
+![A finished Run: the task × host grid, the log and the recap](docs/screenshots/run-desktop.png)
+
+<p>
+  <img src="docs/screenshots/launch-phone.png" alt="The Launch screen on a phone" width="300">
+  <img src="docs/screenshots/run-phone.png" alt="A finished Run on a phone" width="300">
+</p>
+
 ## Features
 
 - **Launch form** with live previews of the hosts and tasks a Run will touch, before it starts
@@ -154,6 +165,11 @@ uv run pytest                  # backend tests
 cd frontend && pnpm install
 pnpm typecheck && pnpm build   # frontend checks, built to frontend/dist
 ```
+
+The README screenshots in `docs/screenshots/` come from demo data (a seeded repo and Run history, with
+pinned clocks), not a real deployment. After a UI change, regenerate them with `mise run screenshots`: it
+builds the frontend, installs Chromium for Playwright and overwrites the four PNGs. A plain `pytest` run
+skips them.
 
 Run it locally. The access guard needs a trusted peer and an identity, so have your browser (e.g. a header
 extension) send `X-User: me`:

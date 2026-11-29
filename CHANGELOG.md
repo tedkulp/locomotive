@@ -4,6 +4,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- README screenshots of the Launch screen and a finished Run page, on desktop and on a phone. `mise run screenshots` regenerates them from demo data into `docs/screenshots/`; a plain `pytest` run leaves them alone.
+
 ## [0.2.2] - 2026-11-28
 
 ### Fixed
